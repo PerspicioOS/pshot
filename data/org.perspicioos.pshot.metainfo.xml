@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Perspicio OS -->
+<component type="desktop-application">
+  <id>org.perspicioos.pshot</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>PShot</name>
+  <summary>Quick screen capture and editing for Perspicio OS</summary>
+  <summary xml:lang="pt-BR">Captura e edição rápida de tela do Perspicio OS</summary>
+  <developer id="org.perspicioos">
+    <name>Perspicio OS</name>
+  </developer>
+  <description>
+    <p>
+      PShot freezes the screen, lets you adjust the selection and copy or save it in one
+      click. A small set of editing tools covers arrows, shapes, text, highlighter,
+      pixelation and opaque redaction.
+    </p>
+    <p xml:lang="pt-BR">
+      O PShot congela a tela, permite ajustar a seleção e copiar ou salvar com um clique.
+      Ferramentas simples de edição: setas, formas, texto, marca-texto, pixelização e
+      ocultação opaca.
+    </p>
+    <ul>
+      <li>No telemetry, no network access, works offline</li>
+      <li xml:lang="pt-BR">Sem telemetria, sem rede, funciona sem internet</li>
+      <li>Never stores captures unless you save them</li>
+      <li xml:lang="pt-BR">Nunca guarda capturas sem você salvar</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">pshot.desktop</launchable>
+  <url type="homepage">https://github.com/PerspicioOS/pshot</url>
+  <url type="vcs-browser">https://github.com/PerspicioOS/pshot</url>
+  <provides>
+    <binary>pshot</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-20"/>
+  </releases>
+</component>

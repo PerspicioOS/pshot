@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=PShot
+GenericName=Screenshot Tool
+GenericName[pt_BR]=Captura de tela
+Comment=Quick screen capture and editing for Perspicio OS
+Comment[pt_BR]=Captura e edição rápida de tela do Perspicio OS
+# Caminho absoluto de propósito: o KWin só autoriza a interface de captura (restrita) para o
+# programa cujo Exec= aponta exatamente para o executável que pede a captura.
+Exec=/usr/bin/pshot
+TryExec=/usr/bin/pshot
+Icon=pshot
+Terminal=false
+StartupNotify=false
+StartupWMClass=pshot
+NoDisplay=false
+Categories=Utility;Graphics;
+Keywords=screenshot;capture;print;screen;captura;tela;print screen;imprimir tela;recorte;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

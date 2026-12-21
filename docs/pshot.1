@@ -1,0 +1,40 @@
+.TH PSHOT 1 "dezembro de 2026" "PShot 0.1.0" "Perspicio OS"
+.SH NOME
+pshot \- Perspicio Screenshot, captura e edição rápida de tela
+.SH SINOPSE
+.B pshot
+[\fB\-\-help\fR] [\fB\-\-version\fR]
+.SH DESCRIÇÃO
+Captura a tela inteira (todos os monitores), congela a imagem e abre a seleção
+interativa. A seleção começa com tudo; arraste as bordas para redimensionar, arraste o
+meio para mover ou arraste fora para fazer outra. Copie, salve ou edite pela barra
+flutuante. Nada é gravado em disco sem o usuário salvar.
+.SH ATALHOS
+.TP
+.B Ctrl+C, Enter
+Copiar e fechar.
+.TP
+.B Ctrl+S
+Salvar em Imagens/Capturas de tela e fechar.
+.TP
+.B Ctrl+Shift+S
+Salvar como (escolher pasta, nome e formato: PNG, JPEG ou WebP).
+.TP
+.B Ctrl+Z, Ctrl+Shift+Z
+Desfazer e refazer a edição.
+.TP
+.B Esc
+Cancelar.
+.TP
+.B Setas, Shift+setas, Alt+setas
+Mover a seleção 1 px, 10 px; mudar o tamanho.
+.SH ARQUIVOS
+.TP
+.I ~/.config/Perspicio/PShot.conf
+Preferências (pasta e formato do salvar rápido, última cor e espessura).
+.SH CAPTURA NO WAYLAND
+No KDE Plasma o PShot usa a interface restrita org.kde.KWin.ScreenShot2, autorizada pelo
+arquivo /usr/share/applications/pshot.desktop para /usr/bin/pshot. Se o KWin recusar, usa o
+portal XDG (org.freedesktop.portal.Screenshot).
+.SH LICENÇA
+MIT. Copyright (c) 2026 Perspicio OS.

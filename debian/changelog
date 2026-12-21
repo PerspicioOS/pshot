@@ -1,0 +1,6 @@
+pshot (0.1.0) unstable; urgency=medium
+
+  * Primeira versão: captura congelada de todos os monitores, seleção
+    redimensionável, copiar, salvar, salvar como e edição rápida.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 20 Dec 2026 22:00:00 -0300
