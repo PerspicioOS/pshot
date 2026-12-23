@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PShot VERSION 0.1.0 LANGUAGES CXX
+project(PShot VERSION 0.1.1 LANGUAGES CXX
         DESCRIPTION "Perspicio Screenshot - captura e edição rápida de tela do Perspicio OS")
 
 set(CMAKE_CXX_STANDARD 17)

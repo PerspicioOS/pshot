@@ -50,7 +50,7 @@ O PShot usa o Perspicio UI. Instale primeiro o `qml6-module-perspicio-ui`, depoi
 
 ```sh
 ./build-deb.sh
-sudo apt install ../pshot_0.1.0_amd64.deb
+sudo apt install ../pshot_0.1.1_amd64.deb
 ```
 
 Só para compilar e rodar os testes, sem instalar: `./build.sh`.
