@@ -14,3 +14,8 @@ pshot_test(tst_capture)
 # A Session usa o diálogo do sistema (Widgets) só no "Salvar como", que não é testado aqui
 pshot_test(tst_session ${PROJECT_SOURCE_DIR}/src/app/session.cpp)
 target_link_libraries(tst_session PRIVATE Qt6::Widgets Qt6::Qml)
+
+# Regressão do BUG-001: usa o próprio executável pshot como processo de retenção
+pshot_test(tst_clipboard)
+target_compile_definitions(tst_clipboard PRIVATE PSHOT_EXE="$<TARGET_FILE:pshot>")
+add_dependencies(tst_clipboard pshot)

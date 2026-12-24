@@ -1,5 +1,25 @@
 # Histórico de mudanças
 
+## 0.1.2 — 2026-12-24
+
+Correção do BUG-001.
+
+- **Processos de retenção acumulados:** no KDE Wayland, cada captura copiada deixava um
+  `pshot --hold-clipboard` rodando para sempre (três cópias, três processos). A causa: a imagem
+  copiada levava um tipo interno fixo (`application/x-perspicio-pshot`); quando uma cópia nova
+  do PShot ocupava a área de transferência, o processo anterior via o mesmo tipo, concluía que
+  a imagem ainda era dele e não encerrava.
+- O tipo interno agora é único a cada cópia, então o processo anterior percebe que perdeu a
+  imagem e sai.
+- **No máximo um processo de retenção** por sessão (`$XDG_RUNTIME_DIR/pshot-clipboard.lock`):
+  o processo novo primeiro assume a imagem (a área de transferência nunca fica vazia), depois
+  encerra o anterior e só então avisa a interface, que fecha. Vale também quando o aviso de
+  mudança da área de transferência não chega. Só processos de retenção do próprio PShot
+  (nome `pshot-clipboard`, mesmo executável) podem ser encerrados; uma captura aberta nunca é.
+- Testes de regressão (`tests/tst_clipboard.cpp`), incluindo três cópias seguidas com o
+  executável real.
+- Interface, demais funções e compilação sem mudanças.
+
 ## 0.1.1 — 2026-12-23
 
 - Automated Debian builds and cryptographically verified build provenance.

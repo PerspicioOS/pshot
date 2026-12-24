@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PShot VERSION 0.1.1 LANGUAGES CXX
+project(PShot VERSION 0.1.2 LANGUAGES CXX
         DESCRIPTION "Perspicio Screenshot - captura e edição rápida de tela do Perspicio OS")
 
 set(CMAKE_CXX_STANDARD 17)
@@ -27,6 +27,7 @@ add_library(pshotcore STATIC
     src/core/exporter.h src/core/exporter.cpp
     src/core/capture.h src/core/capture.cpp
     src/core/clipboardkeeper.h src/core/clipboardkeeper.cpp
+    src/core/clipboardholder.h src/core/clipboardholder.cpp
     src/core/settings.h src/core/settings.cpp
 )
 target_include_directories(pshotcore PUBLIC src)

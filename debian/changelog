@@ -1,3 +1,15 @@
+pshot (0.1.2) unstable; urgency=medium
+
+  * BUG-001: cada cópia para a área de transferência deixava um processo
+    "pshot --hold-clipboard" rodando para sempre. Causa: o tipo interno
+    que marca a imagem do PShot era o mesmo em todas as cópias, então o
+    processo anterior achava que a imagem nova ainda era dele.
+  * O tipo interno agora é único por cópia, e há no máximo um processo de
+    retenção por sessão: o novo assume a imagem e então encerra o anterior.
+  * Testes de regressão do ciclo de vida do processo de retenção.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Thu, 24 Dec 2026 08:30:00 -0300
+
 pshot (0.1.1) unstable; urgency=medium
 
   * Automated Debian builds and cryptographically verified build

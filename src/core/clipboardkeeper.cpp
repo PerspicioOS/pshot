@@ -21,9 +21,14 @@ ClipboardKeeper::ClipboardKeeper(QObject *parent)
     connect(&m_lifetime, &QTimer::timeout, this, &ClipboardKeeper::released);
 }
 
-QString ClipboardKeeper::markerFormat()
+QString ClipboardKeeper::markerPrefix()
 {
-    return QStringLiteral("application/x-perspicio-pshot");
+    return QStringLiteral("application/x-perspicio-pshot-");
+}
+
+QString ClipboardKeeper::markerFormat() const
+{
+    return markerPrefix() + QString::fromLatin1(m_token);
 }
 
 bool ClipboardKeeper::copy(const QImage &image)
@@ -39,19 +44,19 @@ bool ClipboardKeeper::copyPng(const QByteArray &png)
     if (png.isEmpty())
         return false;
     m_png = png;
+    // Código novo a cada cópia (também dentro do mesmo processo)
     m_token = QByteArray::number(QRandomGenerator::global()->generate64(), 16);
 
     auto *mime = new QMimeData;
     mime->setData(QStringLiteral("image/png"), m_png);
-    mime->setData(markerFormat(), m_token);
+    mime->setData(markerFormat(), QByteArray("1"));
 
 #ifdef HAVE_KGUIADDONS
     KSystemClipboard *cb = KSystemClipboard::instance();
     cb->setMimeData(mime, QClipboard::Clipboard);
-    connect(cb, &KSystemClipboard::changed, this, [this](QClipboard::Mode mode) {
-        if (mode == QClipboard::Clipboard)
-            clipboardChanged();
-    }, Qt::UniqueConnection);
+    connect(cb, &KSystemClipboard::changed,
+            this, &ClipboardKeeper::clipboardModeChanged,
+            Qt::UniqueConnection);
 #else
     QClipboard *cb = QGuiApplication::clipboard();
     cb->setMimeData(mime, QClipboard::Clipboard);
@@ -67,8 +72,9 @@ bool ClipboardKeeper::stillOwned() const
 #else
     const QMimeData *md = QGuiApplication::clipboard()->mimeData(QClipboard::Clipboard);
 #endif
-    // Só a lista de formatos é consultada: ler os dados de si mesmo travaria a espera
-    return md && md->formats().contains(markerFormat());
+    // Só a lista de formatos é consultada: ler os dados de si mesmo travaria a espera.
+    // O tipo é exclusivo desta cópia, então outra cópia do PShot conta como "perdeu a posse".
+    return md && !m_token.isEmpty() && md->formats().contains(markerFormat());
 }
 
 void ClipboardKeeper::keepAlive()
@@ -84,6 +90,14 @@ void ClipboardKeeper::clipboardChanged()
 {
     if (!m_waiting || stillOwned())
         return;
+    m_waiting = false;          // avisa uma vez só
+    m_lifetime.stop();
     m_png.clear();
     emit released();
+}
+
+void ClipboardKeeper::clipboardModeChanged(QClipboard::Mode mode)
+{
+    if (mode == QClipboard::Clipboard)
+        clipboardChanged();
 }

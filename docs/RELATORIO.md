@@ -1,4 +1,53 @@
-# PShot 0.1.0 — Relatório de testes, desempenho e limitações
+# PShot — Relatório de testes, desempenho e limitações
+
+## 0.1.2 — BUG-001 (processos de retenção acumulados)
+
+**Sintoma (teste físico, KDE Wayland):** três cópias, três processos
+`/usr/bin/pshot --hold-clipboard` que nunca encerravam.
+
+**Causa:** o processo de retenção só sai quando percebe que perdeu a área de transferência, e
+verificava isso pela presença do tipo interno `application/x-perspicio-pshot` nos dados atuais.
+Esse tipo era o mesmo em todas as cópias: quando o PShot copiava de novo, os dados novos
+tinham o mesmo tipo, o processo antigo concluía "ainda é meu" e ficava rodando. Não havia
+outro limite para a quantidade desses processos.
+
+**Correção:**
+1. O tipo interno leva um código aleatório novo a cada cópia; o processo antigo agora percebe a
+   cópia nova como perda de posse e sai (avisando uma vez só).
+2. Vaga única (`$XDG_RUNTIME_DIR/pshot-clipboard.lock`): o processo novo assume a imagem, encerra
+   o anterior (SIGTERM) e trava a vaga; só então avisa a interface, que fecha. Assim o limite de
+   um processo vale mesmo se o aviso de mudança não chegar. Só é encerrado um processo com o nome
+   `pshot-clipboard` e o mesmo executável (uma captura aberta nunca é encerrada).
+3. A mesma regra vale quando o próprio processo da interface guarda a imagem (sem o auxiliar).
+
+Sem serviço permanente: nenhum processo existe antes da primeira cópia, e o único processo de
+retenção sai quando outra coisa é copiada.
+
+**Testes (Qt 6.10, Xvfb/X11; sem KDE nem Wayland aqui):**
+
+| Teste | 0.1.1 | 0.1.2 |
+|---|---|---|
+| `tst_clipboard` (6 casos novos) com o código da 0.1.1 | 4 falhas (reproduz o defeito) | — |
+| `tst_clipboard`, 30 repetições | — | 30/30 |
+| `tst_clipboard` com os 2 núcleos ocupados, 10 repetições | — | 10/10 |
+| Todos os testes (`ctest`, 5 conjuntos) | — | 100% |
+| X11 real: 3 cópias pela interface → processos de retenção | — | 1, 1, 1 |
+| Colar depois de fechar (imagem da última cópia, 340×280) | — | ok |
+| Copiar texto em outro programa → processos de retenção | — | 0 |
+| Mesmo fluxo sem o auxiliar (`PSHOT_NO_CLIPBOARD_HELPER=1`) | — | 1, 1, 1 → 0 |
+| Cancelar e salvar não deixam processo | — | ok |
+
+**Não testado aqui:** KDE Plasma Wayland com `KSystemClipboard` (o KF6GuiAddons não está
+disponível neste ambiente). Para conferir no notebook depois de instalar:
+
+```sh
+pgrep -fa -- --hold-clipboard   # depois de 3 cópias: no máximo 1 linha
+# copie um texto em qualquer programa e rode de novo: nenhuma linha
+```
+
+---
+
+# PShot 0.1.0 — Relatório
 
 ## 1. Ambiente usado aqui
 

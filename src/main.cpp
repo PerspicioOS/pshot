@@ -16,33 +16,13 @@
 #include <QTextStream>
 #include <QTimer>
 
-#include <cerrno>
-#include <fcntl.h>
+#include <memory>
+
 #include <malloc.h>
-#include <poll.h>
-#include <spawn.h>
-#include <sys/mman.h>
-#include <unistd.h>
-
-#include <sys/syscall.h>
-
-extern char **environ;
-
-// O Debian 13 (glibc 2.41) tem tudo isto; as definições abaixo só servem para compilar com
-// bibliotecas C antigas (ambiente de testes). Os valores são os do kernel/glibc.
-#ifndef MFD_CLOEXEC
-#define MFD_CLOEXEC 0x0001U
-static int memfd_create(const char *name, unsigned int flags)
-{
-    return int(::syscall(SYS_memfd_create, name, flags));
-}
-#endif
-#ifndef POSIX_SPAWN_SETSID
-#define POSIX_SPAWN_SETSID 0x80
-#endif
 
 #include "app/session.h"
 #include "core/capture.h"
+#include "core/clipboardholder.h"
 #include "core/clipboardkeeper.h"
 #include "core/settings.h"
 #include "ui/iconprovider.h"
@@ -80,10 +60,7 @@ QString lockPath()
 // rodando. Em vez do processo da interface (que já carregou QML e o driver gráfico), um
 // processo novo e mínimo do próprio pshot ("--hold-clipboard": só QtGui, sem janelas) recebe o
 // PNG pela memória (memfd, nada vai para o disco), assume a área de transferência e a interface
-// encerra de vez. Descritores: 3 = PNG, 4 = aviso de pronto.
-
-constexpr int kDataFd = 3;
-constexpr int kStatusFd = 4;
+// encerra de vez. No máximo um processo desses fica rodando (ver core/clipboardholder.h).
 
 bool helperSupported()
 {
@@ -96,58 +73,6 @@ bool helperSupported()
 #endif
 }
 
-bool handOffClipboard(const QByteArray &png)
-{
-    if (png.isEmpty())
-        return false;
-    const int mfd = memfd_create("pshot-clipboard", MFD_CLOEXEC);
-    if (mfd < 0)
-        return false;
-    for (qint64 off = 0; off < png.size();) {
-        const ssize_t n = ::write(mfd, png.constData() + off, size_t(png.size() - off));
-        if (n <= 0 && errno != EINTR) {
-            ::close(mfd);
-            return false;
-        }
-        if (n > 0)
-            off += n;
-    }
-    ::lseek(mfd, 0, SEEK_SET);
-    int st[2];
-    if (::pipe2(st, O_CLOEXEC) != 0) {
-        ::close(mfd);
-        return false;
-    }
-
-    posix_spawn_file_actions_t fa;
-    posix_spawn_file_actions_init(&fa);
-    posix_spawn_file_actions_adddup2(&fa, mfd, kDataFd);      // dup2 tira o CLOEXEC da cópia
-    posix_spawn_file_actions_adddup2(&fa, st[1], kStatusFd);
-    posix_spawnattr_t attr;
-    posix_spawnattr_init(&attr);
-    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID);      // independente do terminal/atalho
-
-    const QByteArray exe = QCoreApplication::applicationFilePath().toLocal8Bit();
-    char arg1[] = "--hold-clipboard";
-    char *argv[] = {const_cast<char *>(exe.constData()), arg1, nullptr};
-    pid_t pid = 0;
-    const int rc = ::posix_spawn(&pid, exe.constData(), &fa, &attr, argv, environ);
-    posix_spawn_file_actions_destroy(&fa);
-    posix_spawnattr_destroy(&attr);
-    ::close(mfd);
-    ::close(st[1]);
-    if (rc != 0) {
-        ::close(st[0]);
-        return false;
-    }
-    // Espera o auxiliar confirmar que assumiu a área de transferência (até 5 s)
-    pollfd p{st[0], POLLIN, 0};
-    char ok = 0;
-    const bool ready = ::poll(&p, 1, 5000) == 1 && ::read(st[0], &ok, 1) == 1 && ok == '1';
-    ::close(st[0]);
-    return ready;
-}
-
 int holdClipboard(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
@@ -156,26 +81,20 @@ int holdClipboard(int argc, char *argv[])
     QGuiApplication::setDesktopFileName(QStringLiteral("pshot"));
     app.setQuitOnLastWindowClosed(false);
 
-    QByteArray png;
-    char buf[65536];
-    for (;;) {
-        const ssize_t n = ::read(kDataFd, buf, sizeof buf);
-        if (n > 0)
-            png.append(buf, n);
-        else if (n == 0 || errno != EINTR)
-            break;
-    }
-    ::close(kDataFd);
-
+    QByteArray png = ClipboardHolder::readPng();
     ClipboardKeeper keeper;
     const bool ok = keeper.copyPng(png);
     png.clear();
     png.squeeze();
-    const char status = ok ? '1' : '0';
-    (void)!::write(kStatusFd, &status, 1);
-    ::close(kStatusFd);
-    if (!ok)
+    if (!ok) {
+        ClipboardHolder::reportStatus(false);
         return 1;
+    }
+    // Só agora, com a imagem já assumida, encerra o processo de retenção anterior e toma a vaga
+    // única (BUG-001); a área de transferência não fica vazia em nenhum momento. O "pronto" vai
+    // para a interface depois disso: quando ela fecha, já existe um único processo de retenção.
+    std::unique_ptr<QLockFile> slot(ClipboardHolder::claimSlot());
+    ClipboardHolder::reportStatus(true);
     keeper.keepAlive();
     QObject::connect(&keeper, &ClipboardKeeper::released, &app, &QCoreApplication::quit);
     if (qEnvironmentVariableIsSet("PSHOT_REPORT_MEMORY"))
@@ -242,6 +161,7 @@ int main(int argc, char *argv[])
     Session session(&settings, &clipboard);
     ScreenCapture capture;
     QQmlApplicationEngine *engine = nullptr;
+    std::unique_ptr<QLockFile> holderSlot;
     const QByteArray probe = qgetenv("PSHOT_BENCH_PROBE");
 
     QObject::connect(&capture, &ScreenCapture::failed, &app, [&](const QString &reason) {
@@ -306,12 +226,15 @@ int main(int argc, char *argv[])
                 return;
             }
             // O auxiliar assume a área de transferência; se não der, este processo a guarda
-            if (helperSupported() && handOffClipboard(clipboard.png())) {
+            if (helperSupported()
+                && ClipboardHolder::spawn(QCoreApplication::applicationFilePath(), clipboard.png()) > 0) {
                 QCoreApplication::quit();
                 return;
             }
             if (qEnvironmentVariableIsSet("PSHOT_REPORT_MEMORY"))
                 QTextStream(stdout) << "MEMORIA_APOS_COPIAR " << memoryReport() << Qt::endl;
+            // Sem o auxiliar, este processo vira o de retenção: mesma regra da vaga única
+            holderSlot.reset(ClipboardHolder::claimSlot());
             clipboard.keepAlive();
         });
     });

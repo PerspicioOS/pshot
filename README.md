@@ -50,7 +50,7 @@ O PShot usa o Perspicio UI. Instale primeiro o `qml6-module-perspicio-ui`, depoi
 
 ```sh
 ./build-deb.sh
-sudo apt install ../pshot_0.1.1_amd64.deb
+sudo apt install ../pshot_0.1.2_amd64.deb
 ```
 
 Só para compilar e rodar os testes, sem instalar: `./build.sh`.
@@ -95,7 +95,8 @@ A captura cobre **todos os monitores** (uma janela de sobreposição por monitor
   cola. Ao copiar, a interface fecha e libera tudo; um processo mínimo do próprio PShot
   (`pshot --hold-clipboard`, ~34 MB medidos, sem janelas nem QML) recebe o PNG pela memória
   (memfd, nada vai para o disco), guarda a imagem e **sai sozinho** quando outra coisa é
-  copiada. O Klipper, se estiver ativo, também guarda a imagem no histórico dele.
+  copiada. Existe **no máximo um** desses processos (nome `pshot-clipboard`): a cada cópia
+  nova, o anterior é encerrado. O Klipper, se estiver ativo, também guarda a imagem no histórico dele.
 
 ## Estrutura
 

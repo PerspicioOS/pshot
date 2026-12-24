@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Perspicio OS
 #pragma once
 #include <QByteArray>
+#include <QClipboard>
 #include <QImage>
 #include <QObject>
 #include <QTimer>
@@ -27,7 +28,11 @@ public:
     void keepAlive();                    // a interface fechou: sai quando perder a posse
 
     static constexpr int fallbackLifetimeMs = 30 * 60 * 1000;
-    static QString markerFormat();       // tipo interno que identifica os dados do PShot
+    // Tipo interno que identifica os dados DESTA cópia. É único por cópia (leva um código
+    // aleatório): com um tipo fixo, uma cópia nova do PShot parecia "ainda nossa" para o
+    // processo da cópia anterior, que nunca encerrava (BUG-001).
+    QString markerFormat() const;
+    static QString markerPrefix();
     int pngSize() const { return m_png.size(); }
 
 signals:
@@ -35,6 +40,7 @@ signals:
 
 private:
     void clipboardChanged();
+    void clipboardModeChanged(QClipboard::Mode mode);
     bool stillOwned() const;
 
     QByteArray m_png;

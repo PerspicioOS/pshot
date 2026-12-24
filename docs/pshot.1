@@ -1,4 +1,4 @@
-.TH PSHOT 1 "dezembro de 2026" "PShot 0.1.1" "Perspicio OS"
+.TH PSHOT 1 "dezembro de 2026" "PShot 0.1.2" "Perspicio OS"
 .SH NOME
 pshot \- Perspicio Screenshot, captura e edição rápida de tela
 .SH SINOPSE
@@ -32,6 +32,11 @@ Mover a seleção 1 px, 10 px; mudar o tamanho.
 .TP
 .I ~/.config/Perspicio/PShot.conf
 Preferências (pasta e formato do salvar rápido, última cor e espessura).
+.TP
+.I $XDG_RUNTIME_DIR/pshot-clipboard.lock
+Vaga do processo de retenção da área de transferência. Depois de copiar, um único processo
+"pshot \-\-hold\-clipboard" (nome pshot-clipboard) guarda a imagem até outra coisa ser
+copiada; uma cópia nova encerra o anterior.
 .SH CAPTURA NO WAYLAND
 No KDE Plasma o PShot usa a interface restrita org.kde.KWin.ScreenShot2, autorizada pelo
 arquivo /usr/share/applications/pshot.desktop para /usr/bin/pshot. Se o KWin recusar, usa o
